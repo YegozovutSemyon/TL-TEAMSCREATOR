@@ -1,0 +1,251 @@
+if game.CoreGui:FindFirstChild("TeamCREATORGUI") then
+    game.CoreGui.TeamManagerGUI:Destroy()
+end
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TeamsService = game:GetService("Teams")
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+local CreateEvent = ReplicatedStorage:WaitForChild("Update_GroupTeam_Create")
+local JoinEvent = ReplicatedStorage:WaitForChild("Update_GroupTeam_Join")
+
+local function getRankRemote()
+    local gui = player:WaitForChild("PlayerGui")
+    local helpInfo = gui:FindFirstChild("HelpInfo")
+    if not helpInfo then return nil end
+    local rankViewer = helpInfo:FindFirstChild("RankViewer")
+    if not rankViewer then return nil end
+    return rankViewer:FindFirstChild("UpdateRank")
+end
+
+local ScreenGui = Instance.new("ScreenGui", game.CoreGui)
+ScreenGui.Name = "TeamManagerGUI"
+ScreenGui.ResetOnSpawn = false
+
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 520, 0, 360)
+Frame.Position = UDim2.new(0.5, -260, 0.5, -180)
+Frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+Frame.BorderSizePixel = 0
+Frame.Active = true
+Frame.Draggable = true
+Frame.Parent = ScreenGui
+Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 12)
+
+local Title = Instance.new("TextLabel", Frame)
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.BackgroundTransparency = 1
+Title.Text = "Team Creator / Joiner. By Semyon"
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 22
+
+local CreateSection = Instance.new("Frame", Frame)
+CreateSection.Size = UDim2.new(0.5, -10, 1, -50)
+CreateSection.Position = UDim2.new(0, 10, 0, 50)
+CreateSection.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+Instance.new("UICorner", CreateSection)
+
+local JoinSection = Instance.new("Frame", Frame)
+JoinSection.Size = UDim2.new(0.5, -10, 1, -50)
+JoinSection.Position = UDim2.new(0.5, 0, 0, 50)
+JoinSection.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+Instance.new("UICorner", JoinSection)
+
+local teamNameBox = Instance.new("TextBox", CreateSection)
+teamNameBox.PlaceholderText = "Team Name HERE"
+teamNameBox.Text = ""
+teamNameBox.BackgroundTransparency = 1
+teamNameBox.BorderSizePixel = 0
+teamNameBox.Size = UDim2.new(1, -20, 0, 30)
+teamNameBox.Position = UDim2.new(0, 10, 0, 10)
+teamNameBox.TextColor3 = Color3.new(1, 1, 1)
+teamNameBox.Font = Enum.Font.Gotham
+teamNameBox.TextSize = 14
+
+local colorBox = Instance.new("TextBox", CreateSection)
+colorBox.PlaceholderText = "BrickColor Number (e.g. 21)"
+colorBox.Text = ""
+colorBox.BackgroundTransparency = 1
+colorBox.BorderSizePixel = 0
+colorBox.Size = UDim2.new(1, -20, 0, 30)
+colorBox.Position = UDim2.new(0, 10, 0, 50)
+colorBox.TextColor3 = Color3.new(1, 1, 1)
+colorBox.Font = Enum.Font.Gotham
+colorBox.TextSize = 14
+
+local colorPreview = Instance.new("Frame", CreateSection)
+colorPreview.Name = "ColorPreview"
+colorPreview.Size = UDim2.new(1, -20, 0, 20)
+colorPreview.Position = UDim2.new(0, 10, 0, 85)
+colorPreview.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+colorPreview.BorderSizePixel = 1
+colorPreview.BorderColor3 = Color3.fromRGB(100, 100, 100)
+Instance.new("UICorner", colorPreview)
+
+local createButton = Instance.new("TextButton", CreateSection)
+createButton.Text = "Create Team"
+createButton.Size = UDim2.new(1, -20, 0, 35)
+createButton.Position = UDim2.new(0, 10, 0, 115) 
+createButton.BackgroundColor3 = Color3.fromRGB(60, 120, 255)
+createButton.TextColor3 = Color3.new(1, 1, 1)
+createButton.Font = Enum.Font.GothamBold
+createButton.TextSize = 16
+Instance.new("UICorner", createButton)
+
+Instance.new("UICorner", createButton)
+
+local warningLabel = Instance.new("TextLabel", CreateSection)
+warningLabel.Name = "WarningLabel"
+warningLabel.Size = UDim2.new(1, -20, 0, 40)
+warningLabel.Position = UDim2.new(0, 10, 0, 155)
+warningLabel.BackgroundTransparency = 1
+warningLabel.Font = Enum.Font.Gotham
+warningLabel.Text = "⚠️ WARNING:  DO NOT USE NAMES THAT VIOLATE ROBLOX TOS."
+warningLabel.TextColor3 = Color3.fromRGB(255, 200, 0)
+warningLabel.TextSize = 14
+warningLabel.TextWrapped = true
+warningLabel.TextXAlignment = Enum.TextXAlignment.Left
+warningLabel.TextYAlignment = Enum.TextYAlignment.Top
+
+local warningLabel = Instance.new("TextLabel", CreateSection)
+warningLabel.Name = "WarningLabel"
+warningLabel.Size = UDim2.new(1, -20, 0, 40)
+warningLabel.Position = UDim2.new(0, 10, 0, 190)
+warningLabel.BackgroundTransparency = 1
+warningLabel.Font = Enum.Font.Gotham
+warningLabel.Text = "⚠️ TEAM NAMES ARE NOT FILTERED."
+warningLabel.TextColor3 = Color3.fromRGB(255, 200, 0)
+warningLabel.TextSize = 14
+warningLabel.TextWrapped = true
+warningLabel.TextXAlignment = Enum.TextXAlignment.Left
+warningLabel.TextYAlignment = Enum.TextYAlignment.Top
+
+colorBox.FocusLost:Connect(function()
+    local num = tonumber(colorBox.Text)
+    if num then
+        local newColor, success = pcall(function()
+            return BrickColor.new(num).Color
+        end)
+        
+        if success then
+            colorPreview.BackgroundColor3 = newColor
+        else
+            colorPreview.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+        end
+    else
+        colorPreview.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    end
+end)
+
+local refreshButton = Instance.new("TextButton", JoinSection)
+refreshButton.Text = "Refresh Teams"
+refreshButton.Size = UDim2.new(1, -20, 0, 35)
+refreshButton.Position = UDim2.new(0, 10, 0, 10)
+refreshButton.BackgroundColor3 = Color3.fromRGB(60, 120, 255)
+refreshButton.TextColor3 = Color3.new(1, 1, 1)
+refreshButton.Font = Enum.Font.GothamBold
+refreshButton.TextSize = 16
+Instance.new("UICorner", refreshButton)
+
+local teamList = Instance.new("ScrollingFrame", JoinSection)
+teamList.Size = UDim2.new(1, -20, 1, -60)
+teamList.Position = UDim2.new(0, 10, 0, 50)
+teamList.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+teamList.CanvasSize = UDim2.new(0, 0, 0, 0)
+teamList.ScrollBarThickness = 6
+Instance.new("UICorner", teamList)
+
+local groupId = "13711091"
+local creatorName = "blockFoolz"
+local iconURL = "rbxassetid://109041179"
+local roleName = "GODS"
+
+createButton.MouseButton1Click:Connect(function()
+    local teamName = teamNameBox.Text
+    local colorNum = tonumber(colorBox.Text)
+    if teamName == "" or not colorNum then return end
+
+   
+    local ok, col = pcall(function()
+        return BrickColor.new(colorNum).Color
+    end)
+    if ok then
+        colorPreview.BackgroundColor3 = col
+    else
+        colorPreview.BackgroundColor3 = Color3.fromRGB(45,45,45)
+    end
+
+   
+    local args = {teamName, groupId, BrickColor.new(colorNum), creatorName, iconURL, roleName, 255}
+    CreateEvent:FireServer(unpack(args))
+end)
+  
+
+local function refreshTeams()
+    teamList:ClearAllChildren()
+    local y = 0
+    for _, team in ipairs(TeamsService:GetChildren()) do
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(1,-10,0,30)
+        btn.Position = UDim2.new(0,5,0,y)
+        btn.BackgroundColor3 = Color3.fromRGB(70,70,70)
+        btn.TextColor3 = Color3.new(1,1,1)
+        btn.Font = Enum.Font.Gotham
+        btn.TextSize = 14
+        btn.Text = team.Name
+        btn.Parent = teamList
+        Instance.new("UICorner", btn)
+        
+        local teamColor3 = team.TeamColor.Color
+        btn.BackgroundColor3 = teamColor3
+
+        local r, g, b = teamColor3.R, teamColor3.G, teamColor3.B
+        local luminance = (0.299 * r) + (0.587 * g) + (0.114 * b)
+
+        if luminance > 0.6 then
+            btn.TextColor3 = Color3.new(0, 0, 0)
+        else
+            btn.TextColor3 = Color3.new(1, 1, 1)
+        end
+        
+        btn.Font = Enum.Font.Gotham
+        btn.TextSize = 14
+        btn.Parent = teamList
+        Instance.new("UICorner", btn)
+
+        btn.MouseButton1Click:Connect(function()
+            local args = {
+                team.Name,
+                groupId,
+                team.TeamColor,
+                creatorName,
+                iconURL,
+                roleName,
+                255
+            }
+            JoinEvent:FireServer(unpack(args))
+
+            local rankRemote = getRankRemote()
+            if rankRemote then
+                local rankArgs = {
+                    826,
+                    "GODS", -- REANAMEABLE
+                    "rbxassetid://109041179",
+                    2,
+                    team.Name
+                }
+                rankRemote:FireServer(unpack(rankArgs))
+            end
+        end)
+
+        y += 35
+    end
+    teamList.CanvasSize = UDim2.new(0, 0, 0, y)
+end
+
+refreshButton.MouseButton1Click:Connect(refreshTeams)
+refreshTeams()
+
+-- USE BEFORE PATCHED BY DEVS, IK IT'S LTR USELESS BUT U CAN BE CO AND MARK PEOPLE TO BE ARRESTED :)
